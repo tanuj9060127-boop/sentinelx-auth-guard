@@ -2,63 +2,45 @@ import subprocess
 from typing import List, Tuple
 
 
-def get_git_diff(base_branch: str = "main") -> str:
-    """
-    Get the actual Git diff between the base branch
-    and the current HEAD.
-    """
-
+def run_git_command(args: List[str]) -> str:
     try:
         result = subprocess.run(
-            ["git", "diff", f"{base_branch}...HEAD"],
+            ["git", *args],
             capture_output=True,
             text=True,
             check=True,
         )
-
         return result.stdout
 
     except subprocess.CalledProcessError as error:
         raise RuntimeError(
-            f"Unable to retrieve Git diff: {error.stderr}"
-        )
-
-
-def get_changed_files(base_branch: str = "main") -> List[str]:
-    """
-    Get the list of files modified in the current branch.
-    """
-
-    try:
-        result = subprocess.run(
-            [
-                "git",
-                "diff",
-                "--name-only",
-                f"{base_branch}...HEAD",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-
-        return [
-            file_path
-            for file_path in result.stdout.splitlines()
-            if file_path.strip()
-        ]
-
-    except subprocess.CalledProcessError as error:
-        raise RuntimeError(
-            f"Unable to retrieve changed files: {error.stderr}"
+            error.stderr.strip() or "Git command failed"
         )
 
 
 def get_pull_request_changes(
-    base_branch: str = "main",
+    base_branch: str = "origin/main",
 ) -> Tuple[str, List[str]]:
 
-    diff = get_git_diff(base_branch)
-    changed_files = get_changed_files(base_branch)
+    # Make sure the base revision exists locally.
+    run_git_command(["rev-parse", "--verify", base_branch])
 
-    return diff, changed_files
+    diff = run_git_command([
+        "diff",
+        "--no-ext-diff",
+        f"{base_branch}...HEAD",
+    ])
+
+    changed_files = run_git_command([
+        "diff",
+        "--name-only",
+        f"{base_branch}...HEAD",
+    ])
+
+    files = [
+        path.strip()
+        for path in changed_files.splitlines()
+        if path.strip()
+    ]
+
+    return diff, files

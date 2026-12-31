@@ -1,0 +1,13 @@
+version: 1
+
+environment:
+  packages:
+    - python-3.13
+    - git
+
+checks:
+  sentinelx-tests:
+    cmd: python3 -m unittest discover -s tests -v
+
+  sentinelx-security:
+    cmd: python3 -m sentinelx.main --base origin/main

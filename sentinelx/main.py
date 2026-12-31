@@ -7,9 +7,6 @@ from sentinelx.git_integration import get_pull_request_changes
 
 
 def run_sentinelx(diff: str, changed_files: list[str]) -> str:
-    """
-    Analyze Git changes for authentication security risks.
-    """
 
     auth_changes = detect_auth_changes(diff)
 
@@ -22,9 +19,6 @@ def run_sentinelx(diff: str, changed_files: list[str]) -> str:
 
 
 def run_git_analysis(base_branch: str = "origin/main") -> int:
-    """
-    Retrieve actual Git changes and run SentinelX.
-    """
 
     try:
         diff, changed_files = get_pull_request_changes(base_branch)
