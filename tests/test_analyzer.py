@@ -1,3 +1,4 @@
+
 import unittest
 import tempfile
 
@@ -222,6 +223,42 @@ def test_auth():
 
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0].severity, "HIGH")
+
+    # NEW TEST: Check duplicate findings for the same authentication file
+
+    def test_multiple_changes_in_same_auth_file_generate_one_finding(self):
+
+        changes = [
+            AuthChange(
+                file_path="app/auth.py",
+                line_number=10,
+                changed_code="login()",
+                change_type="added",
+            ),
+            AuthChange(
+                file_path="app/auth.py",
+                line_number=20,
+                changed_code="verify_password()",
+                change_type="added",
+            ),
+            AuthChange(
+                file_path="app/auth.py",
+                line_number=30,
+                changed_code="check_session()",
+                change_type="modified",
+            ),
+        ]
+
+        findings = analyze_auth_changes(
+            changes,
+            ["app/auth.py"],
+        )
+
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(
+            findings[0].title,
+            "Authentication change without valid security tests",
+        )
 
 
 if __name__ == "__main__":
