@@ -1,41 +1,60 @@
+import argparse
+
 from sentinelx.detector import detect_auth_changes
 from sentinelx.analyzer import analyze_auth_changes
 from sentinelx.reporter import generate_report
+from sentinelx.git_integration import get_pull_request_changes
 
 
 def run_sentinelx(diff: str, changed_files: list[str]) -> str:
     """
-    Run the complete SentinelX authentication security analysis.
+    Analyze Git changes for authentication security risks.
     """
 
-    # Step 1: Detect authentication-related changes
     auth_changes = detect_auth_changes(diff)
 
-    # Step 2: Analyze the detected changes
     findings = analyze_auth_changes(
         auth_changes,
         changed_files,
     )
 
-    # Step 3: Generate the security report
-    report = generate_report(findings)
+    return generate_report(findings)
 
-    return report
+
+def run_git_analysis(base_branch: str = "origin/main") -> int:
+    """
+    Retrieve actual Git changes and run SentinelX.
+    """
+
+    try:
+        diff, changed_files = get_pull_request_changes(base_branch)
+
+        report = run_sentinelx(diff, changed_files)
+
+        print(report)
+
+        if "Status: FAIL" in report:
+            return 1
+
+        return 0
+
+    except RuntimeError as error:
+        print(f"SENTINELX ERROR: {error}")
+        return 2
 
 
 if __name__ == "__main__":
 
-    sample_diff = """
---- a/app/auth.py
-+++ b/app/auth.py
-@@ -10,3 +10,4 @@
- def login(user):
-+    password = user.password
-     return authenticate(user)
-"""
+    parser = argparse.ArgumentParser(
+        description="SentinelX Authentication Security Guard"
+    )
 
-    changed_files = ["app/auth.py"]
+    parser.add_argument(
+        "--base",
+        default="origin/main",
+        help="Base branch used for comparison",
+    )
 
-    result = run_sentinelx(sample_diff, changed_files)
+    args = parser.parse_args()
 
-    print(result)
+    raise SystemExit(run_git_analysis(args.base))
