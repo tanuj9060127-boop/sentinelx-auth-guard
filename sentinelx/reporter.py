@@ -1,10 +1,13 @@
 
-from typing import List
+from typing import List, Union
+
 from sentinelx.analyzer import SecurityFinding
 from sentinelx.secret_detector import SecretFinding
 
 
-def generate_report(findings: List[SecurityFinding | SecretFinding]) -> str:
+def generate_report(
+    findings: List[Union[SecurityFinding, SecretFinding]]
+) -> str:
 
     if not findings:
         return (
