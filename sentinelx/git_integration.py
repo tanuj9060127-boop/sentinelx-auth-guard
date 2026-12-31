@@ -1,3 +1,4 @@
+import os
 import subprocess
 from typing import List, Tuple
 
@@ -22,25 +23,36 @@ def get_pull_request_changes(
     base_branch: str = "origin/main",
 ) -> Tuple[str, List[str]]:
 
-    # Make sure the base revision exists locally.
-    run_git_command(["rev-parse", "--verify", base_branch])
+    # Chainguard provides the actual PR base commit.
+    # Local execution falls back to the specified Git branch.
+    base_revision = os.environ.get(
+        "CHAINGUARD_BASE_REVISION"
+    ) or base_branch
 
+    # Verify that the base revision exists.
+    run_git_command([
+        "rev-parse",
+        "--verify",
+        base_revision,
+    ])
+
+    # Analyze the changes between the base and HEAD.
     diff = run_git_command([
         "diff",
         "--no-ext-diff",
-        f"{base_branch}...HEAD",
+        f"{base_revision}...HEAD",
     ])
 
-    changed_files = run_git_command([
+    changed_files_output = run_git_command([
         "diff",
         "--name-only",
-        f"{base_branch}...HEAD",
+        f"{base_revision}...HEAD",
     ])
 
-    files = [
+    changed_files = [
         path.strip()
-        for path in changed_files.splitlines()
+        for path in changed_files_output.splitlines()
         if path.strip()
     ]
 
-    return diff, files
+    return diff, changed_files
